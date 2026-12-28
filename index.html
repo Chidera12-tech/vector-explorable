@@ -1,0 +1,403 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>How Does VECTOR Turn?</title>
+<meta name="description" content="An interactive explorable: how a battle bot with no steering wheel turns, with simulations, trails and an obstacle course.">
+<style>
+:root{--bg:#07070b;--panel:#12131a;--cyan:#00e5ff;--orange:#ff8a00;--mag:#ff2bd6;--txt:#e8f1f5;--dim:#8a97a3}
+*{box-sizing:border-box}html{scroll-behavior:smooth}
+body{margin:0;background:var(--bg);color:var(--txt);font-family:system-ui,sans-serif;line-height:1.6}
+nav{position:sticky;top:0;z-index:9;background:#07070bdd;backdrop-filter:blur(6px);display:flex;gap:6px;justify-content:center;flex-wrap:wrap;padding:8px;border-bottom:1px solid #222}
+nav a{color:var(--txt);text-decoration:none;padding:4px 12px;border-radius:20px;font-size:.9em;transition:.2s}
+nav a:hover{background:var(--cyan);color:#000}
+#prog{position:fixed;top:0;left:0;height:3px;width:0;background:linear-gradient(90deg,var(--cyan),var(--orange),var(--mag));z-index:10}
+header{text-align:center;padding:64px 16px 32px}
+h1{font-size:clamp(2.2em,7vw,4.5em);margin:0;line-height:1.05;background:linear-gradient(90deg,var(--cyan),var(--orange));-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{color:var(--dim);max-width:560px;margin:12px auto}
+.cta{display:inline-block;background:var(--orange);color:#000;font-weight:700;padding:10px 22px;border-radius:30px;text-decoration:none;transition:.2s}
+.cta:hover{transform:scale(1.07);box-shadow:0 0 24px var(--orange)}
+main{max-width:860px;margin:0 auto;padding:0 16px 40px}
+section{background:var(--panel);border:1px solid #23252f;border-radius:16px;padding:20px;margin:28px 0;opacity:0;transform:translateY(30px);transition:.7s}
+section.show{opacity:1;transform:none}
+h2{margin-top:0;color:var(--cyan)}h2 span{color:var(--orange)}
+.pics{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin:16px 0}
+figure{margin:0;overflow:hidden;border-radius:10px;border:1px solid #2a2d3a;transition:.3s}
+figure:hover{border-color:var(--cyan);box-shadow:0 0 20px #00e5ff55;transform:translateY(-3px)}
+figure img{width:100%;display:block;aspect-ratio:4/3;object-fit:cover}
+figcaption{font-size:.82em;color:var(--dim);padding:6px 10px}
+.rules{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:12px;margin:16px 0}
+.rule{background:#0c0d13;border-radius:10px;padding:12px;border-left:4px solid var(--cyan);text-align:center}
+.rule:nth-child(2){border-color:var(--orange)}.rule:nth-child(3){border-color:var(--mag)}
+.rule svg{width:100px;height:120px}
+.big{font-size:1.1em;border-left:4px solid var(--mag);padding-left:12px;margin:16px 0}
+canvas{width:100%;display:block;background:#0b0c12;border-radius:10px;border:1px solid #2a2d3a}
+label{display:block;margin:10px 0}
+input[type=range]{width:100%;accent-color:var(--cyan)}
+button{padding:7px 14px;margin:3px;border:1px solid var(--cyan);border-radius:8px;background:transparent;color:var(--cyan);cursor:pointer;transition:.2s}
+button:hover{background:var(--cyan);color:#000}
+button.on{background:var(--cyan);color:#000}button.o.on{background:var(--orange);color:#000}
+button.o{border-color:var(--orange);color:var(--orange)}button.o:hover{background:var(--orange);color:#000}
+.verdict{font-weight:700;font-size:1.1em;margin:10px 0;color:var(--orange)}
+.read{color:var(--dim);font-size:.9em}
+.bar{height:26px;border-radius:13px;background:var(--cyan);color:#000;padding-left:10px;line-height:26px;white-space:nowrap;transition:width .15s;font-weight:700}
+.bar.g{background:#3a3f4d;color:var(--txt)}.bar.m{background:var(--mag)}
+.note{font-size:.85em;color:var(--dim)}
+footer{text-align:center;color:var(--dim);padding:30px 16px;font-size:.9em}
+</style>
+</head>
+<body>
+<div id="prog"></div>
+<nav><a href="#story">The idea</a><a href="#sim">Simulator</a><a href="#wheels">Wheels</a><a href="#battery">Battery</a><a href="#course">Trials</a></nav>
+
+<header>
+  <h1>How does VECTOR turn?</h1>
+  <p class="sub">VECTOR is a battle bot I built. It has four wheels and <b>no steering wheel</b>. Scroll down to find out how it turns, then try to beat my obstacle course.</p>
+  <a class="cta" href="#story">Scroll to start ↓</a>
+</header>
+
+<main>
+<!-- ===== WRITE-UP ===== -->
+<section id="story">
+  <h2>The secret: <span>two sides, two speeds</span></h2>
+  <p>A car turns its front wheels. VECTOR can’t. Its wheels are fixed in place, pointing straight ahead. Instead, the two <b style="color:var(--cyan)">left</b> wheels share one speed and the two <b style="color:var(--orange)">right</b> wheels share another. My phone sends those two speeds over Bluetooth to an ESP32, which tells the motor driver how much power each side gets.</p>
+  <div class="pics">
+    <figure><img src="images/side.jpg" alt="Side view of the VECTOR battle bot with yellow wheels and a white wedge" loading="lazy"><figcaption>VECTOR: four fixed wheels and a wedge. Nothing steers.</figcaption></figure>
+    <figure><img src="images/top.jpg" alt="Top view of VECTOR on the floor" loading="lazy"><figcaption>From above: wedge at the front, one motor per wheel.</figcaption></figure>
+    <figure><img src="images/spin.jpg" alt="VECTOR spinning, blurred by motion" loading="lazy"><figcaption>Spinning on the spot. The blur is the bot turning.</figcaption></figure>
+    <figure><img src="images/inside.jpg" alt="Inside VECTOR: 3-cell battery holder and a red L298N-style motor driver" loading="lazy"><figcaption>Inside: 3 battery cells and the red motor driver.</figcaption></figure>
+  </div>
+  <svg width="0" height="0" style="position:absolute"><defs><symbol id="bot" viewBox="0 0 100 120"><rect x="28" y="30" width="44" height="80" rx="4" fill="#1b1d28" stroke="#8a97a3"/><path d="M28 30 L72 30 L64 10 L36 10Z" fill="#3a3f4d" stroke="#8a97a3"/><rect x="16" y="38" width="10" height="26" rx="2" fill="#00e5ff"/><rect x="16" y="76" width="10" height="26" rx="2" fill="#00e5ff"/><rect x="74" y="38" width="10" height="26" rx="2" fill="#ff8a00"/><rect x="74" y="76" width="10" height="26" rx="2" fill="#ff8a00"/></symbol></defs></svg>
+  <div class="rules">
+    <div class="rule"><svg viewBox="0 0 100 120"><use href="#bot"/><path d="M12 60V25M88 60V25" stroke="#e8f1f5" stroke-width="3"/></svg><h3>Same speed</h3>Both sides equal, so VECTOR drives <b>straight</b>.</div>
+    <div class="rule"><svg viewBox="0 0 100 120"><use href="#bot"/><path d="M12 60V45" stroke="#00e5ff" stroke-width="3"/><path d="M88 60V10" stroke="#ff8a00" stroke-width="3"/></svg><h3>Different speed</h3>The faster side pushes harder, so it curves <b>toward the slower side</b>.</div>
+    <div class="rule"><svg viewBox="0 0 100 120"><use href="#bot"/><path d="M12 40V80" stroke="#00e5ff" stroke-width="3"/><path d="M88 80V40" stroke="#ff8a00" stroke-width="3"/></svg><h3>Opposite directions</h3>One side forward, one back: VECTOR <b>spins on the spot</b>.</div>
+  </div>
+  <p class="big">The <b>average</b> of the two speeds moves the bot forward.<br>The <b>difference</b> between them turns it.</p>
+  <p>Don’t take my word for it. The simulator below lets you control each side yourself.</p>
+</section>
+
+<!-- ===== SIMULATOR ===== -->
+<section id="sim">
+  <h2>The turning <span>simulator</span></h2>
+  <p>The <b style="color:var(--cyan)">cyan</b> trail is the left wheels, the <b style="color:var(--orange)">orange</b> trail is the right wheels. The <b style="color:var(--mag)">pink dot</b> is the point VECTOR circles around. Arrows show each side’s speed.</p>
+  <canvas id="c1" width="640" height="360"></canvas>
+  <label>Left side: <b id="lv"></b>%<input type="range" id="L" min="-100" max="100" value="60"></label>
+  <label>Right side: <b id="rv"></b>%<input type="range" id="R" min="-100" max="100" value="35"></label>
+  <label>Trail length: <b id="tv"></b> points<input type="range" id="TL" min="0" max="3000" step="100" value="1500"></label>
+  <div class="verdict" id="v1"></div>
+  <div class="read" id="r1"></div>
+  <button data-l="60" data-r="60">Straight</button>
+  <button data-l="70" data-r="40">Gentle curve</button>
+  <button data-l="70" data-r="0">Pivot</button>
+  <button data-l="60" data-r="-60">Spin</button>
+  <button data-l="-50" data-r="-20">Reverse curve</button>
+  <button class="o" id="clr">Clear trails</button>
+  <button class="o" id="rst">Reset bot</button>
+  <label><input type="checkbox" id="circ" checked> Show turning circle</label>
+  <p class="note">Notice: in a curve, the inner (slower) wheels draw a smaller circle than the outer ones. Real VECTOR turns a little slower than this, because its wheels scrub sideways on the floor. Sizes are estimates.</p>
+</section>
+
+<!-- ===== WHEELS ===== -->
+<section id="wheels">
+  <h2>Wheel size <span>and speed</span></h2>
+  <p>Speed = turns per minute × the distance one turn covers (π × diameter).</p>
+  <label>Wheel diameter: <b id="dv"></b> cm<input type="range" id="D" min="4" max="12" step="0.5" value="6.5"></label>
+  <label>Motor speed: <b id="rpmv"></b> RPM<input type="range" id="RPM" min="60" max="400" step="10" value="200"></label>
+  <canvas id="c2" width="600" height="168"></canvas>
+  <button class="o" id="race">Restart race</button>
+  <p class="note">Cyan = your setup, grey = VECTOR’s stock wheels. First to the pink line wins.</p>
+  <p>Your setup:</p><div class="bar" id="barNow"></div>
+  <p>VECTOR’s stock wheels:</p><div class="bar g" id="barStock"></div>
+  <div class="verdict" id="v2"></div>
+  <p class="note">The catch: with the same motor, a bigger wheel is faster but pushes with less force (force ∝ 1 ÷ diameter). A pushing bot needs force, not only speed.</p>
+</section>
+
+<!-- ===== BATTERY ===== -->
+<section id="battery">
+  <h2>Battery <span>and motor voltage</span></h2>
+  <p>VECTOR has 3 cells in a row. The motor driver wastes about 2 V, and PWM (switching the power on and off very fast) lowers the average voltage.</p>
+  <label>Charge per cell: <b id="cv"></b> V<input type="range" id="CELL" min="3" max="4.2" step="0.05" value="3.7"></label>
+  <label>PWM power: <b id="pv"></b>%<input type="range" id="DUTY" min="20" max="100" step="5" value="100"></label>
+  <canvas id="c3" width="600" height="168"></canvas>
+  <p class="note">The bot speeds up with voltage. Above the motor’s rating the wheels glow pink: that is heat.</p>
+  <p>Voltage the motors really get:</p><div class="bar" id="barV"></div>
+  <p>Voltage they are designed for:</p><div class="bar g" id="barRated"></div>
+  <div class="verdict" id="v3"></div>
+  <p class="note">The rated voltage is an estimate for yellow gear motors. Check your own motor’s label.</p>
+</section>
+
+<!-- ===== OBSTACLE COURSE ===== -->
+<section id="course">
+  <h2>The <span>trials</span></h2>
+  <p>Two challenges. Controls: arrow keys or WASD (left/right pivot like my phone controller), Q and E spin.</p>
+  <button id="tab-obs">Obstacle course</button><button class="o" id="tab-ring">Battle ring</button>
+  <p class="note" id="rules4"></p>
+  <canvas id="c4" width="600" height="400"></canvas>
+  <label>Speed: <b id="sv"></b>%<input type="range" id="SPD" min="30" max="100" value="70"></label>
+  <div class="verdict" id="msg4"></div>
+  <div class="read" id="best"></div>
+  <button class="o" id="reset4">Restart</button>
+  <button id="copy">Copy my score</button>
+</section>
+</main>
+<footer>Built by Chidera (Midrex) for the Hack Club Explorables Challenge · plain HTML, CSS and JavaScript · source in the README</footer>
+
+<script>
+// ===== EDIT THESE: VECTOR's numbers (estimates, measure your own bot!) =====
+const WHEEL_CM=6.5, TRACK_CM=14, LEN_CM=28, WID_CM=15;
+const MAX_RPM=200, CELLS=3, DRIVER_DROP=2, RATED_V=6;
+const CYAN="#00e5ff", ORANGE="#ff8a00", MAG="#ff2bd6";
+const VMAX=MAX_RPM*Math.PI*WHEEL_CM/60;          // top speed, cm per second
+const $=id=>document.getElementById(id), clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+
+// ===== Page effects: scroll progress, sections fade in =====
+addEventListener("scroll",()=>{$("prog").style.width=scrollY/(document.body.scrollHeight-innerHeight)*100+"%"});
+const io=new IntersectionObserver(es=>es.forEach(e=>{if(e.isIntersecting)e.target.classList.add("show")}),{threshold:.08});
+document.querySelectorAll("section").forEach(s=>io.observe(s));
+
+// ===== Shared bot code =====
+// A bot is {x,y,th}: position (cm) and facing direction. l and r are side power, -100 to 100.
+function step(b,l,r,dt){
+  const vl=l/100*VMAX, vr=r/100*VMAX;
+  const v=(vl+vr)/2;                 // the AVERAGE moves the bot
+  const w=(vl-vr)/TRACK_CM;          // the DIFFERENCE turns it
+  b.th+=w*dt; b.x+=Math.cos(b.th)*v*dt; b.y+=Math.sin(b.th)*v*dt;
+}
+function drawBot(ctx,b,wd=WHEEL_CM,col){
+  ctx.save(); ctx.translate(b.x,b.y); ctx.rotate(b.th);
+  for(const sx of [-6,6]) for(const sy of [-1,1]){
+    ctx.fillStyle=col||(sy<0?CYAN:ORANGE);  // left side cyan, right side orange
+    ctx.fillRect(sx-wd/2,sy*TRACK_CM/2-1.4,wd,2.8);
+  }
+  ctx.fillStyle="#1b1d28"; ctx.strokeStyle="#8a97a3"; ctx.lineWidth=.5;
+  ctx.fillRect(-LEN_CM/2,-WID_CM/2,LEN_CM-8,WID_CM); ctx.strokeRect(-LEN_CM/2,-WID_CM/2,LEN_CM-8,WID_CM);
+  ctx.fillStyle="#3a3f4d"; ctx.beginPath();
+  ctx.moveTo(LEN_CM/2-8,-WID_CM/2); ctx.lineTo(LEN_CM/2,-WID_CM/2+1);
+  ctx.lineTo(LEN_CM/2,WID_CM/2-1); ctx.lineTo(LEN_CM/2-8,WID_CM/2);
+  ctx.closePath(); ctx.fill(); ctx.stroke(); ctx.restore();
+}
+function grid(ctx,w,h){ctx.strokeStyle="#1a1d28";ctx.lineWidth=.3;ctx.beginPath();
+  for(let x=0;x<=w;x+=20){ctx.moveTo(x,0);ctx.lineTo(x,h)}
+  for(let y=0;y<=h;y+=20){ctx.moveTo(0,y);ctx.lineTo(w,y)} ctx.stroke()}
+
+// ===== 1. Simulator =====
+const S1=3.2, W1=200, H1=112.5, c1=$("c1").getContext("2d");
+let b1, tl, tr, tc;
+function reset1(){b1={x:40,y:56,th:0}; clear1()}
+function clear1(){tl=[];tr=[];tc=[]}
+reset1();
+function side(b,k){const h=TRACK_CM/2*k;return [b.x-h*Math.sin(b.th), b.y+h*Math.cos(b.th)]} // k=-1 left, +1 right
+function trail(ctx,pts,col){
+  const n=pts.length;
+  for(let k=0;k<4;k++){
+    ctx.globalAlpha=.2+.8*(k+1)/4; ctx.strokeStyle=col; ctx.beginPath(); let pen=false;
+    for(let i=Math.floor(n*k/4);i<Math.min(n,Math.floor(n*(k+1)/4)+1);i++){
+      const p=pts[i]; if(!p){pen=false;continue}
+      pen?ctx.lineTo(p[0],p[1]):ctx.moveTo(p[0],p[1]); pen=true;
+    } ctx.stroke();
+  } ctx.globalAlpha=1;
+}
+function verdict1(l,r){
+  if(!l&&!r)return"Stopped";
+  if(Math.abs(l-r)<2)return l>0?"Driving straight":"Reversing straight";
+  if(Math.abs(l+r)<2)return"Spinning on the spot ("+(l>r?"right":"left")+")";
+  if(!l||!r)return"Pivoting around the stopped side";
+  return"Curving "+(l>r?"right":"left");
+}
+function labels1(){const l=+$("L").value,r=+$("R").value;
+  $("lv").textContent=l;$("rv").textContent=r;$("tv").textContent=$("TL").value;$("v1").textContent=verdict1(l,r)}
+["L","R","TL"].forEach(i=>$(i).oninput=labels1);
+document.querySelectorAll("button[data-l]").forEach(b=>b.onclick=()=>{$("L").value=b.dataset.l;$("R").value=b.dataset.r;labels1()});
+$("clr").onclick=clear1; $("rst").onclick=reset1; labels1();
+
+function frame1(dt){
+  const l=+$("L").value, r=+$("R").value, vl=l/100*VMAX, vr=r/100*VMAX;
+  step(b1,l,r,dt);
+  let wrapped=false;
+  if(b1.x<0){b1.x+=W1;wrapped=true} if(b1.x>W1){b1.x-=W1;wrapped=true}
+  if(b1.y<0){b1.y+=H1;wrapped=true} if(b1.y>H1){b1.y-=H1;wrapped=true}
+  const max=+$("TL").value;
+  if(wrapped){tl.push(null);tr.push(null);tc.push(null)}
+  if(max>0){tl.push(side(b1,-1));tr.push(side(b1,1));tc.push([b1.x,b1.y])}
+  while(tl.length>max){tl.shift();tr.shift();tc.shift()}
+  c1.setTransform(S1,0,0,S1,0,0); c1.clearRect(0,0,W1,H1); grid(c1,W1,H1);
+  c1.lineWidth=.8; trail(c1,tc,"#ffffff"); c1.lineWidth=1.1; trail(c1,tl,CYAN); trail(c1,tr,ORANGE);
+  // turning circle + centre of rotation
+  if(Math.abs(vl-vr)>.5){
+    const R=TRACK_CM/2*(vl+vr)/(vl-vr);
+    const cx=b1.x-R*Math.sin(b1.th), cy=b1.y+R*Math.cos(b1.th);
+    if($("circ").checked&&Math.abs(R)<400){c1.setLineDash([2,2]);c1.strokeStyle=MAG;c1.lineWidth=.4;
+      c1.beginPath();c1.arc(cx,cy,Math.abs(R),0,7);c1.stroke();c1.setLineDash([])}
+    c1.fillStyle=MAG;c1.beginPath();c1.arc(cx,cy,1.6,0,7);c1.fill();
+    $("r1").textContent="Circle radius ≈ "+Math.round(Math.abs(R))+" cm · turn rate "+Math.round((vl-vr)/TRACK_CM*57.3)+"°/s";
+  } else $("r1").textContent="Not turning · speed "+Math.round((vl+vr)/2)+" cm/s";
+  drawBot(c1,b1);
+  for(const k of [-1,1]){ // speed arrows
+    const v=(k<0?vl:vr)/VMAX*20, p=side(b1,k);
+    c1.strokeStyle=k<0?CYAN:ORANGE;c1.lineWidth=1.4;c1.lineCap="round";c1.beginPath();
+    c1.moveTo(p[0],p[1]);c1.lineTo(p[0]+Math.cos(b1.th)*v,p[1]+Math.sin(b1.th)*v);c1.stroke();
+  }
+}
+
+// ===== 2. Wheels =====
+const speedOf=(rpm,d)=>rpm*Math.PI*d/60;
+function update2(){
+  const d=+$("D").value,rpm=+$("RPM").value; $("dv").textContent=d;$("rpmv").textContent=rpm;
+  const now=speedOf(rpm,d),stock=speedOf(MAX_RPM,WHEEL_CM),top=speedOf(400,12);
+  $("barNow").style.width=Math.max(8,now/top*100)+"%"; $("barNow").textContent=(now/100).toFixed(2)+" m/s";
+  $("barStock").style.width=stock/top*100+"%"; $("barStock").textContent=(stock/100).toFixed(2)+" m/s";
+  $("v2").textContent="1 metre in "+(100/now).toFixed(1)+" s · pushing force "+Math.round(WHEEL_CM/d*100)+"% of stock";
+}
+$("D").oninput=$("RPM").oninput=update2; update2();
+
+// ===== 2b. Wheel race: your wheels vs stock =====
+const c2=$("c2").getContext("2d"); let t2=0;
+$("race").onclick=()=>t2=0;
+function frame2(dt){
+  const mine=speedOf(+$("RPM").value,+$("D").value), stock=speedOf(MAX_RPM,WHEEL_CM);
+  t2+=dt; if(t2>150/Math.min(mine,stock)+1)t2=0;       // restart after the slower bot finishes
+  c2.setTransform(3,0,0,3,0,0); c2.clearRect(0,0,200,56); grid(c2,200,56);
+  c2.strokeStyle=MAG; c2.lineWidth=1; c2.beginPath(); c2.moveTo(186,0); c2.lineTo(186,56); c2.stroke();
+  [[mine,+$("D").value,14,CYAN],[stock,WHEEL_CM,42,"#8a97a3"]].forEach(([v,w,y,col])=>
+    drawBot(c2,{x:Math.min(25+v*t2,170),y,th:0},w,col));
+}
+
+// ===== 3. Battery =====
+function update3(){
+  const cell=+$("CELL").value,duty=+$("DUTY").value; $("cv").textContent=cell.toFixed(2);$("pv").textContent=duty;
+  const pack=CELLS*cell, mv=Math.max(0,pack-DRIVER_DROP)*duty/100;
+  $("barV").style.width=mv/12.6*100+"%"; $("barV").textContent=mv.toFixed(1)+" V";
+  $("barV").className="bar"+(mv>RATED_V?" m":"");
+  $("barRated").style.width=RATED_V/12.6*100+"%"; $("barRated").textContent=RATED_V+" V";
+  $("v3").textContent=(mv>RATED_V*1.3?"Way over the rating: fast, but hot motors wear out.":mv>RATED_V?"A bit over the rating: fine for short fights.":"Within the rating: safe, but slower.")+" Pack: "+pack.toFixed(1)+" V";
+}
+$("CELL").oninput=$("DUTY").oninput=update3; update3();
+
+// ===== 3b. Battery drive: speed and heat =====
+const c3=$("c3").getContext("2d"); let x3=20;
+function frame3(dt){
+  const cell=+$("CELL").value, duty=+$("DUTY").value, mv=Math.max(0,CELLS*cell-DRIVER_DROP)*duty/100;
+  const v=MAX_RPM*mv/RATED_V*Math.PI*WHEEL_CM/60;       // motors spin faster with more voltage
+  x3+=v*dt; if(x3>195)x3=5;
+  const heat=clamp((mv/RATED_V-1)/.8,0,1);
+  c3.setTransform(3,0,0,3,0,0); c3.clearRect(0,0,200,56); grid(c3,200,56);
+  for(let i=0;i<CELLS;i++){                              // battery cells
+    const h=clamp((cell-2.8)/1.4,0,1)*14;
+    c3.strokeStyle="#8a97a3"; c3.lineWidth=.5; c3.strokeRect(4+i*10,4,8,14);
+    c3.fillStyle=CYAN; c3.fillRect(4+i*10,18-h,8,h);
+  }
+  c3.fillStyle="#e8f1f5"; c3.font="5px sans-serif";
+  c3.fillText(Math.round(v)+" cm/s",40,9); c3.fillText("Motor heat: "+Math.round(heat*100)+"%",40,17);
+  drawBot(c3,{x:x3,y:38,th:0});
+  for(const sx of [-6,6]) for(const sy of [-1,1]){       // pink glow = hot motors
+    c3.fillStyle="rgba(255,43,214,"+heat*.75+")"; c3.beginPath(); c3.arc(x3+sx,38+sy*TRACK_CM/2,4,0,7); c3.fill();
+  }
+}
+
+// ===== 4. Trials: obstacle course + battle ring =====
+const S4=2, c4=$("c4").getContext("2d"), CUP_R=4.5, RING={x:150,y:100,r:85}, TIME_LIMIT=40;
+const WALLS=[[90,0,12,130],[170,70,12,130],[240,0,12,130]];   // x, y, width, height (cm)
+const GATES=[[136,160],[210,35],[275,165]];
+const RULES={obs:"Drive through gates 1, 2, 3 in order. Every wall bump adds 1 second.",
+  ring:"Like the real competition: push the 3 pink cups out of the ring in 40 s, and protect your 3 cyan cups behind you. The pink bot will attack them!"};
+const keys={}; let mode="obs",b4,opp,mine,theirs,next,t4,bumps,running,over,touching,score4=0;
+const mk=pts=>pts.map(p=>({x:p[0],y:p[1],out:false}));
+function reset4(){
+  running=false;over=false;touching=false;t4=0;bumps=0;next=0;
+  if(mode==="obs")b4={x:35,y:170,th:0};
+  else{b4={x:95,y:100,th:0};opp={x:205,y:100,th:Math.PI};
+    mine=mk([[78,80],[74,100],[78,120]]); theirs=mk([[222,80],[226,100],[222,120]])}
+  $("rules4").textContent=RULES[mode]; $("msg4").textContent="Press a key to start the clock."; showBest();
+}
+function setMode(m){mode=m;$("tab-obs").classList.toggle("on",m==="obs");$("tab-ring").classList.toggle("on",m==="ring");reset4()}
+$("tab-obs").onclick=()=>setMode("obs"); $("tab-ring").onclick=()=>setMode("ring");
+$("reset4").onclick=reset4;
+$("SPD").oninput=()=>$("sv").textContent=$("SPD").value; $("sv").textContent=$("SPD").value;
+function showBest(){let b=null;try{b=localStorage.getItem("vector-best-"+mode)}catch(e){}
+  $("best").textContent=b?"Your best on this device: "+(+b).toFixed(1)+" s":"No score yet. Set one!"}
+function saveBest(sc){score4=sc;try{const old=+localStorage.getItem("vector-best-"+mode);if(!old||sc<old)localStorage.setItem("vector-best-"+mode,sc)}catch(e){}showBest()}
+addEventListener("keydown",e=>{const k=e.key.toLowerCase();
+  if(["arrowup","arrowdown","arrowleft","arrowright","w","a","s","d","q","e"].includes(k)){
+    e.preventDefault();keys[k]=true;if(document.activeElement)document.activeElement.blur()}});
+addEventListener("keyup",e=>keys[e.key.toLowerCase()]=false);
+
+function push(bot,cups){                       // a bot is 2 circles; they shove cups
+  for(const cup of cups){ if(cup.out)continue;
+    for(const d of [2,10]){
+      const cx=bot.x+Math.cos(bot.th)*d, cy=bot.y+Math.sin(bot.th)*d;
+      const dx=cup.x-cx, dy=cup.y-cy, dist=Math.hypot(dx,dy)||.01, min=10.5+CUP_R;
+      if(dist<min){cup.x=cx+dx/dist*min;cup.y=cy+dy/dist*min}
+    }
+    if(Math.hypot(cup.x-RING.x,cup.y-RING.y)>RING.r+CUP_R)cup.out=true;
+  }
+}
+function frame4(dt){
+  const up=keys.arrowup||keys.w,down=keys.arrowdown||keys.s,left=keys.arrowleft||keys.a,right=keys.arrowright||keys.d;
+  let l=0,r=0;
+  if(up){l=1;r=1} if(down){l=-1;r=-1}
+  if(left){l=0;if(!up&&!down)r=1}      // like my phone controller:
+  if(right){r=0;if(!up&&!down)l=1}     // turning stops one side
+  if(keys.q){l=-1;r=1} if(keys.e){l=1;r=-1}
+  if(!running&&!over&&(l||r))running=true;
+  if(running){
+    t4+=dt; const spd=+$("SPD").value; step(b4,l*spd,r*spd,dt);
+    b4.x=clamp(b4.x,0,300); b4.y=clamp(b4.y,0,200);
+    if(mode==="obs"){
+      let hit=false;
+      for(const d of [-4,9]){
+        const cx=b4.x+Math.cos(b4.th)*d, cy=b4.y+Math.sin(b4.th)*d;
+        for(const [x,y,w,h] of WALLS){
+          const px=clamp(cx,x,x+w), py=clamp(cy,y,y+h), dx=cx-px, dy=cy-py, dist=Math.hypot(dx,dy);
+          if(dist<9&&dist>0){b4.x+=dx/dist*(9-dist);b4.y+=dy/dist*(9-dist);hit=true}
+        }
+      }
+      if(hit&&!touching)bumps++; touching=hit;
+      const g=GATES[next]; if(g&&Math.hypot(b4.x-g[0],b4.y-g[1])<16)next++;
+      if(next>=GATES.length){over=true;running=false;const sc=t4+bumps;
+        $("msg4").textContent="Finished! "+t4.toFixed(1)+" s + "+bumps+" bump(s) = "+sc.toFixed(1)+" s"; saveBest(sc)}
+      else $("msg4").textContent="Gate "+(next+1)+" of 3 · time "+t4.toFixed(1)+" s · bumps "+bumps;
+    } else {
+      const tg=mine.filter(c=>!c.out).sort((a,b)=>Math.hypot(a.x-opp.x,a.y-opp.y)-Math.hypot(b.x-opp.x,b.y-opp.y))[0];
+      if(tg){                                   // simple AI: steer toward the nearest cyan cup
+        let err=Math.atan2(tg.y-opp.y,tg.x-opp.x)-opp.th; err=Math.atan2(Math.sin(err),Math.cos(err));
+        const e=clamp(err*1.5,-1,1); step(opp,30*(1+e),30*(1-e),dt);
+      }
+      opp.x=clamp(opp.x,0,300); opp.y=clamp(opp.y,0,200);
+      push(b4,theirs);push(b4,mine);push(opp,mine);push(opp,theirs);
+      const tOut=theirs.filter(c=>c.out).length, mOut=mine.filter(c=>c.out).length;
+      if(tOut===3){over=true;running=false;$("msg4").textContent="You win! Cleared in "+t4.toFixed(1)+" s";saveBest(t4)}
+      else if(mOut===3){over=true;running=false;$("msg4").textContent="The pink bot cleared your cups. Try again!"}
+      else if(t4>=TIME_LIMIT){over=true;running=false;$("msg4").textContent="Time’s up: you pushed "+tOut+", they pushed "+mOut+(tOut>mOut?". You win on points!":tOut<mOut?". They win.":". Draw.")}
+      else $("msg4").textContent="Time left "+(TIME_LIMIT-t4).toFixed(1)+" s · pink cups out "+tOut+"/3 · your cups out "+mOut+"/3";
+    }
+  }
+  c4.setTransform(S4,0,0,S4,0,0); c4.clearRect(0,0,300,200); grid(c4,300,200);
+  if(mode==="obs"){
+    c4.fillStyle=MAG; for(const [x,y,w,h] of WALLS)c4.fillRect(x,y,w,h);
+    GATES.forEach((g,i)=>{
+      c4.strokeStyle=i<next?"#3a3f4d":i===next?ORANGE:CYAN; c4.lineWidth=i===next?2.2:1.2;
+      c4.beginPath();c4.arc(g[0],g[1],14,0,7);c4.stroke();
+      c4.fillStyle=c4.strokeStyle;c4.font="10px sans-serif";c4.textAlign="center";c4.fillText(i+1,g[0],g[1]+3.5);
+    });
+  } else {
+    c4.strokeStyle="#e8f1f5"; c4.lineWidth=2; c4.beginPath(); c4.arc(RING.x,RING.y,RING.r,0,7); c4.stroke();
+    for(const [cups,col] of [[mine,CYAN],[theirs,MAG]]) for(const c of cups){
+      c4.globalAlpha=c.out?.3:1; c4.fillStyle=col; c4.beginPath(); c4.arc(c.x,c.y,CUP_R,0,7); c4.fill();
+    } c4.globalAlpha=1;
+    drawBot(c4,opp,WHEEL_CM,MAG);
+  }
+  drawBot(c4,b4);
+}
+$("copy").onclick=()=>{const t="I beat the VECTOR "+(mode==="obs"?"obstacle course":"battle ring")+" in "+score4.toFixed(1)+" s! Can you beat it?";
+  (navigator.clipboard?navigator.clipboard.writeText(t):Promise.reject()).then(()=>$("copy").textContent="Copied!").catch(()=>$("copy").textContent="Copy failed")};
+reset4();
+
+// ===== Main loop =====
+let last=performance.now();
+function loop(now){const dt=Math.min(.05,(now-last)/1000);last=now;frame1(dt);frame2(dt);frame3(dt);frame4(dt);requestAnimationFrame(loop)}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
