@@ -15,7 +15,7 @@ Made for the Hack Club Explorables Challenge.
 Plain HTML, CSS and JavaScript (canvas). No libraries, no frameworks, no backend, nothing to install.
 
 ## How to run
-Open `index.html` in a web browser. Online version: (ADD YOUR LINK HERE)
+Open `index.html` in a web browser. Online version: (https://github.com/Chidera12-tech/vector-explorable.git)
 
 ## Credits and notes
 - Photos are real photos of my bot (frames from my own videos). The bot, arena and diagrams are drawn in code. No AI-generated images, art or audio.
